@@ -1,36 +1,35 @@
 <script setup lang="ts">
-import { reactive, useTemplateRef } from 'vue'
+import { onMounted, onUnmounted, reactive, useTemplateRef } from 'vue'
+import { onClickOutside } from '@vueuse/core'
 import CropperArea from './CropperArea.vue'
-import type { Position } from '@/types/cropper.type'
 
 const imageRef = useTemplateRef('image')
+const imageContainerRef = useTemplateRef('imageContainer')
 
-const pos = reactive<Position>(createPosition())
+const pos = reactive({
+  tlx: 0,
+  tly: 0,
+  brx: 0,
+  bry: 0,
+})
 
-function createPosition(): Position {
-  return {
-    topLeft: { x: 0, y: 0 },
-    topRight: { x: 0, y: 0 },
-    bottomLeft: { x: 0, y: 0 },
-    bottomRight: { x: 0, y: 0 },
-  }
-}
+const imageParams = reactive({
+  width: 0,
+  height: 0,
+  pos: {
+    x: 0,
+    y: 0,
+  },
+})
 
 function onPointerDown(evt: PointerEvent) {
-  const x = Math.abs((imageRef.value?.x ?? 0) - evt.clientX)
-  const y = Math.abs((imageRef.value?.y ?? 0) - evt.clientY)
+  const x = evt.clientX - imageParams.pos.x
+  const y = evt.clientY - imageParams.pos.y
 
-  pos.topLeft.x = x
-  pos.topLeft.y = y
-
-  pos.topRight.x = x
-  pos.topRight.y = y
-
-  pos.bottomLeft.x = x
-  pos.bottomLeft.y = y
-
-  pos.bottomRight.x = x
-  pos.bottomRight.y = y
+  pos.tlx = x
+  pos.brx = x
+  pos.tly = y
+  pos.bry = y
 
   document.addEventListener('pointermove', onPointerMove)
 }
@@ -40,14 +39,32 @@ function onPointerUp() {
 }
 
 function onPointerMove(evt: PointerEvent) {
-  const x = Math.abs((imageRef.value?.x ?? 0) - evt.clientX)
-  const y = Math.abs((imageRef.value?.y ?? 0) - evt.clientY)
-
-  pos.bottomRight.x = x
-  pos.bottomRight.y = y
-  pos.topRight.x = x
-  pos.bottomLeft.y = y
+  pos.brx = Math.max(0, Math.min(evt.clientX - imageParams.pos.x, imageParams.width))
+  pos.bry = Math.max(0, Math.min(evt.clientY - imageParams.pos.y, imageParams.height))
 }
+
+const { stop, trigger: onClickImageOutside } = onClickOutside(imageContainerRef, onPointerUp, {
+  controls: true,
+})
+
+function onLoadImage() {
+  Object.assign(imageParams, {
+    width: imageRef.value?.width ?? 0,
+    height: imageRef.value?.height ?? 0,
+    pos: {
+      x: imageRef.value?.x ?? 0,
+      y: imageRef.value?.y ?? 0,
+    },
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('pointerup', onClickImageOutside)
+})
+
+onUnmounted(() => {
+  stop()
+})
 </script>
 
 <template>
@@ -58,7 +75,12 @@ function onPointerMove(evt: PointerEvent) {
     </div>
 
     <div class="img-wrapper">
-      <div class="img-container" @pointerdown="onPointerDown" @pointerup="onPointerUp">
+      <div
+        ref="imageContainer"
+        class="img-container"
+        @pointerdown="onPointerDown"
+        @pointerup="onPointerUp"
+      >
         <img
           ref="image"
           src="../assets/img.jpg"
@@ -66,11 +88,12 @@ function onPointerMove(evt: PointerEvent) {
           draggable="false"
           class="img"
           alt="loaded-image"
+          @load="onLoadImage"
         />
 
         <CropperArea
           :pos="pos"
-          :image-size="{ width: imageRef?.width ?? 0, height: imageRef?.height ?? 0 }"
+          :image-size="{ width: imageParams.width, height: imageParams.height }"
         />
       </div>
     </div>
@@ -79,6 +102,7 @@ function onPointerMove(evt: PointerEvent) {
 
 <style scoped lang="scss">
 .cropper-image {
+  user-select: none;
 }
 
 .btn-wrapper {

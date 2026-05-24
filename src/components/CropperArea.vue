@@ -1,47 +1,67 @@
 <script setup lang="ts">
-import type { Position } from '@/types/cropper.type'
 import { computed, type StyleValue } from 'vue'
 
 const props = defineProps<{
-  pos: Position
+  pos: {
+    tlx: number
+    tly: number
+    brx: number
+    bry: number
+  }
   imageSize: {
     width: number
     height: number
   }
 }>()
 
+const width = computed(() => props.pos.brx - props.pos.tlx)
+const height = computed(() => props.pos.bry - props.pos.tly)
+
 const style = computed<StyleValue>(() => {
-  const width = props.pos.topRight.x - props.pos.topLeft.x
-  const height = props.pos.bottomRight.y - props.pos.topLeft.y
-
-  let asd: 'top' | 'bottom' = 'top'
-  let qwe: 'left' | 'right' = 'left'
-  let x = props.pos.topLeft.x
-  let y = props.pos.topLeft.y
-
-  if (width < 0) {
-    asd = 'bottom'
-    qwe = 'right'
-    x = props.imageSize.width - x
-    y = Math.abs(props.imageSize.height - (props.imageSize.height - y))
-  }
+  const asd: 'top' | 'bottom' = 'top'
+  const qwe: 'left' | 'right' = 'left'
+  const x = props.pos.tlx + width.value / 2
+  const y = props.pos.tly + height.value / 2
 
   return {
     [asd]: `${y}px`,
     [qwe]: `${x}px`,
-    width: `${Math.abs(width)}px`,
-    height: `${Math.abs(height)}px`,
+    width: `${Math.abs(width.value)}px`,
+    height: `${Math.abs(height.value)}px`,
   }
 })
+
+function test() {
+  console.log('click')
+}
 </script>
 
 <template>
-  <div :style="style" class="cropper-area"></div>
+  <div class="cropper-area">
+    <div
+      v-if="width !== 0 && height !== 0"
+      :style="style"
+      class="cropper-area__selection"
+      @pointerdown.stop="test"
+    />
+  </div>
 </template>
 
 <style scoped lang="scss">
 .cropper-area {
   position: absolute;
-  background-color: aqua;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cropper-area__selection {
+  position: absolute;
+  border: 2px solid black;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 9999px rgba($color: rgb(143, 143, 143), $alpha: 0.7);
+  box-sizing: border-box;
 }
 </style>
