@@ -1,48 +1,63 @@
 <script setup lang="ts">
 import { computed, type StyleValue } from 'vue'
 
-const props = defineProps<{
+const { pos, size } = defineProps<{
   pos: {
     tlx: number
     tly: number
     brx: number
     bry: number
   }
-  imageSize: {
+  size: {
     width: number
     height: number
   }
 }>()
 
-const width = computed(() => props.pos.brx - props.pos.tlx)
-const height = computed(() => props.pos.bry - props.pos.tly)
+const emits = defineEmits<{
+  drag: [pos: { x: number; y: number }]
+}>()
 
 const style = computed<StyleValue>(() => {
-  const asd: 'top' | 'bottom' = 'top'
-  const qwe: 'left' | 'right' = 'left'
-  const x = props.pos.tlx + width.value / 2
-  const y = props.pos.tly + height.value / 2
+  const posX = Math.min(pos.tlx, pos.brx)
+  const posY = Math.min(pos.tly, pos.bry)
 
   return {
-    [asd]: `${y}px`,
-    [qwe]: `${x}px`,
-    width: `${Math.abs(width.value)}px`,
-    height: `${Math.abs(height.value)}px`,
+    top: `${posY}px`,
+    left: `${posX}px`,
+    width: `${Math.abs(size.width)}px`,
+    height: `${Math.abs(size.height)}px`,
   }
 })
 
-function test() {
-  console.log('click')
+let x = 0
+let y = 0
+
+function onPointerDown(evt: PointerEvent) {
+  document.addEventListener('pointermove', onPointerMove)
+  x = evt.offsetX
+  y = evt.offsetY
+}
+
+function onPointerUp() {
+  document.removeEventListener('pointermove', onPointerMove)
+}
+
+function onPointerMove(evt: PointerEvent) {
+  emits('drag', {
+    x: evt.clientX - x,
+    y: evt.clientY - y,
+  })
 }
 </script>
 
 <template>
-  <div class="cropper-area">
+  <div v-if="size.width !== 0 && size.height !== 0" class="cropper-area">
     <div
-      v-if="width !== 0 && height !== 0"
       :style="style"
       class="cropper-area__selection"
-      @pointerdown.stop="test"
+      @pointerdown.stop="onPointerDown"
+      @pointerup="onPointerUp"
     />
   </div>
 </template>
@@ -59,8 +74,8 @@ function test() {
 
 .cropper-area__selection {
   position: absolute;
-  border: 2px solid black;
-  transform: translate(-50%, -50%);
+  outline: 2px solid black;
+  outline-offset: -2px;
   box-shadow: 0 0 0 9999px rgba($color: rgb(143, 143, 143), $alpha: 0.7);
   box-sizing: border-box;
 }
