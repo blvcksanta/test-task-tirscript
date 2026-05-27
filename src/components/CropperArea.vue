@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type StyleValue } from 'vue'
+import { computed, onMounted, onUnmounted, type StyleValue } from 'vue'
 
 const { pos, size } = defineProps<{
   pos: {
@@ -49,16 +49,19 @@ function onPointerMove(evt: PointerEvent) {
     y: evt.clientY - y,
   })
 }
+
+onMounted(() => {
+  document.addEventListener('pointerup', onPointerUp)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('pointerup', onPointerUp)
+})
 </script>
 
 <template>
   <div v-if="size.width !== 0 && size.height !== 0" class="cropper-area">
-    <div
-      :style="style"
-      class="cropper-area__selection"
-      @pointerdown.stop="onPointerDown"
-      @pointerup="onPointerUp"
-    />
+    <div :style="style" class="cropper-area__selection" @pointerdown.stop="onPointerDown" />
   </div>
 </template>
 
