@@ -6,17 +6,11 @@ import CropperArea from './CropperArea.vue'
 const imageRef = useTemplateRef('image')
 const imageContainerRef = useTemplateRef('imageContainer')
 
-const cropArea = reactive({
-  pos: {
-    tlx: 0,
-    tly: 0,
-    brx: 0,
-    bry: 0,
-  },
-  size: {
-    width: 0,
-    height: 0,
-  },
+const cropAreaPos = reactive({
+  tlx: 0,
+  tly: 0,
+  brx: 0,
+  bry: 0,
 })
 
 const imageParams = reactive({
@@ -32,12 +26,10 @@ function onPointerDown(evt: PointerEvent) {
   const x = evt.clientX - imageParams.pos.x
   const y = evt.clientY - imageParams.pos.y
 
-  cropArea.pos.tlx = x
-  cropArea.pos.brx = x
-  cropArea.pos.tly = y
-  cropArea.pos.bry = y
-  cropArea.size.width = 0
-  cropArea.size.height = 0
+  cropAreaPos.tlx = x
+  cropAreaPos.brx = x
+  cropAreaPos.tly = y
+  cropAreaPos.bry = y
 
   document.addEventListener('pointermove', onPointerMove)
 }
@@ -47,10 +39,8 @@ function onPointerUp() {
 }
 
 function onPointerMove(evt: PointerEvent) {
-  cropArea.pos.brx = Math.max(0, Math.min(evt.clientX - imageParams.pos.x, imageParams.width))
-  cropArea.pos.bry = Math.max(0, Math.min(evt.clientY - imageParams.pos.y, imageParams.height))
-  cropArea.size.width = Math.abs(cropArea.pos.brx - cropArea.pos.tlx)
-  cropArea.size.height = Math.abs(cropArea.pos.bry - cropArea.pos.tly)
+  cropAreaPos.brx = Math.max(0, Math.min(evt.clientX - imageParams.pos.x, imageParams.width))
+  cropAreaPos.bry = Math.max(0, Math.min(evt.clientY - imageParams.pos.y, imageParams.height))
 }
 
 const { stop, trigger: onClickImageOutside } = onClickOutside(imageContainerRef, onPointerUp, {
@@ -68,19 +58,12 @@ function onLoadImage() {
   })
 }
 
-function onDragCropArea(dPos: { x: number; y: number }) {
-  cropArea.pos.tlx = Math.min(
-    Math.max(0, dPos.x - imageParams.pos.x),
-    imageParams.width - cropArea.size.width,
-  )
+function onDragCropArea(dPos: { tlx: number; tly: number; brx: number; bry: number }) {
+  Object.assign(cropAreaPos, dPos)
+}
 
-  cropArea.pos.tly = Math.min(
-    Math.max(0, dPos.y - imageParams.pos.y),
-    imageParams.height - cropArea.size.height,
-  )
-
-  cropArea.pos.brx = cropArea.pos.tlx + cropArea.size.width
-  cropArea.pos.bry = cropArea.pos.tly + cropArea.size.height
+function test(asd: unknown) {
+  Object.assign(cropAreaPos, asd)
 }
 
 onMounted(() => {
@@ -110,13 +93,18 @@ onUnmounted(() => {
           ref="image"
           src="../assets/img.jpg"
           width="800"
+          alt="loaded-image"
           draggable="false"
           class="img"
-          alt="loaded-image"
           @load="onLoadImage"
         />
 
-        <CropperArea :pos="cropArea.pos" :size="cropArea.size" @drag="onDragCropArea" />
+        <CropperArea
+          :crop-area-pos="cropAreaPos"
+          :image-params="imageParams"
+          @drag="onDragCropArea"
+          @test-m="test"
+        />
       </div>
     </div>
   </div>
